@@ -12,7 +12,7 @@ from werkzeug.utils import secure_filename
 from wtforms import StringField, IntegerField, TextAreaField, DateField, SubmitField
 from wtforms.validators import DataRequired, Length, NumberRange, Optional
 from wtforms_alchemy import QuerySelectField
-from sqlalchemy import Date, Index
+from sqlalchemy import Date, Index, or_
 from sqlalchemy.exc import IntegrityError
 from decouple import config
 from dotenv import load_dotenv
@@ -228,9 +228,52 @@ def allowed_file(filename):
 
 @app.route('/')
 def index():
-    # Con joinedload traemos los programas junto con sus versiones en una sola consulta SQL eficiente
-    programas = Programa.query.options(joinedload(Programa.versiones)).all()
-    return render_template('index.html', programas=programas)
+    q = request.args.get('q', '').strip()
+    semestre = request.args.get('semestre', '').strip()
+    estado = request.args.get('estado', '').strip()
+
+    query = Programa.query.options(joinedload(Programa.versiones))
+
+    if q:
+        like_q = f"%{q}%"
+        query = query.filter(
+            or_(
+                Programa.codigo.ilike(like_q),
+                Programa.nombre.ilike(like_q),
+                Programa.asignatura_unidad_Curricular.ilike(like_q),
+                Programa.area_curricular.ilike(like_q),
+                Programa.eje_curricular.ilike(like_q)
+            )
+        )
+
+    if semestre:
+        query = query.filter(Programa.semestre == semestre)
+
+    if estado:
+        query = query.filter(Programa.estado_actual == estado)
+
+    programas = query.order_by(Programa.id.desc()).all()
+
+    semestres_disp = [
+        row[0] for row in db.session.query(Programa.semestre)
+        .filter(Programa.semestre.isnot(None), Programa.semestre != '')
+        .distinct().order_by(Programa.semestre).all()
+    ]
+    estados_disp = [
+        row[0] for row in db.session.query(Programa.estado_actual)
+        .filter(Programa.estado_actual.isnot(None), Programa.estado_actual != '')
+        .distinct().order_by(Programa.estado_actual).all()
+    ]
+
+    return render_template(
+        'index.html',
+        programas=programas,
+        q=q,
+        semestre_sel=semestre,
+        estado_sel=estado,
+        semestres_disp=semestres_disp,
+        estados_disp=estados_disp
+    )
 
 @app.route('/agregar', methods=['GET', 'POST'])
 def agregar():
@@ -325,7 +368,6 @@ def agregar_docente():
             flash('El nombre del docente es obligatorio', 'danger')
             
     return render_template('agregar_docente.html')
-
 
 
 @app.route('/editar/<int:id>', methods=['GET', 'POST'])
@@ -438,4 +480,4 @@ def internal_error(e):
 if __name__ == "__main__":
     with app.app_context():        
         db.create_all()
-    app.run(debug=True, host='0.0.0.0', port=5001) 
+    app.run(debug=True, host='0.0.0.0', port=5001)

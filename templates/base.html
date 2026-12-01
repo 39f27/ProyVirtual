@@ -1,55 +1,122 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
+<head>
     <meta charset="UTF-8" />
-    <title>{% block title %}Gestión de Programas{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Gestión de Programas - UCLA{% endblock %}</title>
     <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+        rel="stylesheet"
     />
     <style>
-      .logo {
-        position: absolute;
-        top: 10px;
-        right: 10px;
-        width: 150px;
-        height: auto;
-      }
+        :root {
+            --ucla-azul: #002F6C;
+            --ucla-dorado: #FFC72C;
+        }
+        body {
+            background-color: #f8f9fa;
+        }
+        .navbar-ucla {
+            background-color: var(--ucla-azul);
+        }
+        .navbar-ucla .navbar-brand,
+        .navbar-ucla .nav-link {
+            color: #ffffff;
+        }
+        .navbar-ucla .nav-link:hover,
+        .navbar-ucla .nav-link:focus {
+            color: var(--ucla-dorado);
+        }
+        .logo {
+            position: fixed;
+            top: 66px;
+            right: 12px;
+            width: 130px;
+            height: auto;
+            z-index: 1020;
+            background: #ffffff;
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+        }
+        @media (max-width: 768px) {
+            .logo {
+                display: none;
+            }
+        }
     </style>
-    <!-- Aquí puedes agregar más enlaces a CSS o recursos si lo necesitas -->
-  </head>
-  <body>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
     <header>
-      <!-- Menú de navegación (puedes personalizarlo aquí) -->
+        <nav class="navbar navbar-expand-lg navbar-ucla shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">
+                    ProyVirtual — UCLA
+                </a>
+                <button
+                    class="navbar-toggler"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#navbarMain"
+                    aria-controls="navbarMain"
+                    aria-expanded="false"
+                    aria-label="Alternar navegación"
+                >
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarMain">
+                    <ul class="navbar-nav ms-auto mb-2 mb-lg-0 gap-2">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('index') }}">Programas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('agregar') }}">Agregar Programa</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('agregar_docente') }}">Registrar Docente</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
     </header>
+
     <img
-      src="{{ url_for('static', filename='imaucla.jpg') }}"
-      alt="Logo UCLA"
-      class="logo"
+        src="{{ url_for('static', filename='imaucla.jpg') }}"
+        alt="Logo UCLA"
+        class="logo"
+        onerror="this.style.display='none'"
     />
+
     <main>
-      <div class="container mt-4">
-        {% with messages = get_flashed_messages(with_categories=true) %} {% if
-        messages %} {% for category, message in messages %}
-        <div class="alert alert-{{ category }} alert-dismissible fade show">
-          {{ message }}
-          <button
-            type="button"
-            class="btn-close"
-            data-bs-dismiss="alert"
-            aria-label="Close"
-          ></button>
+        <div class="container mt-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        {% set bs_cat = 'danger' if category in ['error', 'danger'] else ('warning' if category == 'warning' else ('success' if category == 'success' else 'info')) %}
+                        <div class="alert alert-{{ bs_cat }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert"
+                                aria-label="Close"
+                            ></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
         </div>
-        {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock %}
-      </div>
     </main>
-    <footer class="text-center mt-5 mb-3">
-      <!-- Pie de página (puedes personalizarlo aquí) -->
-      <small
-        >© {{ current_year|default(2025) }} Universidad Centroccidental Lisandro
-        Alvarado</small
-      >
+
+    <footer class="text-center mt-5 mb-3 text-muted">
+        <small>&copy; {{ current_year|default(2026) }} Universidad Centroccidental Lisandro Alvarado</small>
     </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-  </body>
+    {% block extra_js %}{% endblock %}
+</body>
 </html>
