@@ -1,6 +1,6 @@
 import os
 import hashlib
-from datetime import datetime
+from datetime import datetime, date
 from sqlalchemy.orm import joinedload
 
 from flask import Flask, flash, render_template, request, redirect, url_for, Response
@@ -231,7 +231,8 @@ def index():
     q = request.args.get('q', '').strip()
     semestre = request.args.get('semestre', '').strip()
     estado = request.args.get('estado', '').strip()
-
+    docente_id = request.args.get('docente_id', '').strip()
+    
     query = Programa.query.options(joinedload(Programa.versiones))
 
     if q:
@@ -251,7 +252,9 @@ def index():
 
     if estado:
         query = query.filter(Programa.estado_actual == estado)
-
+    if docente_id and docente_id.isdigit():
+        query = query.filter(Programa.docente_id == int(docente_id))
+        
     programas = query.order_by(Programa.id.desc()).all()
 
     semestres_disp = [
@@ -264,15 +267,18 @@ def index():
         .filter(Programa.estado_actual.isnot(None), Programa.estado_actual != '')
         .distinct().order_by(Programa.estado_actual).all()
     ]
-
+    docentes_disp = Docente.query.order_by(Docente.nombre).all()
+    
     return render_template(
         'index.html',
         programas=programas,
         q=q,
         semestre_sel=semestre,
         estado_sel=estado,
+        docente_sel=docente_id,
         semestres_disp=semestres_disp,
-        estados_disp=estados_disp
+        estados_disp=estados_disp,
+        docentes_disp=docentes_disp
     )
 
 @app.route('/agregar', methods=['GET', 'POST'])
@@ -382,6 +388,8 @@ def editar(id):
 
             # 2. Extrayemos el archivo directamente del objeto del formulario
             file = form.archivo_word.data
+            # 3. Actualizarla fecha de la ultima correccion al guardar cambos
+            programa.fecha_ultima_correccion = date.today()
             
             # Verificación blindada de tipos y existencia
             if file and hasattr(file, 'filename') and file.filename != '':

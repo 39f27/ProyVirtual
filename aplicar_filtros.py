@@ -1,37 +1,29 @@
-from pathlib import Path
-import jinja2
+ruta = "templates/index.html"
+html = open(ruta, "r", encoding="utf-8", errors="ignore").read()
 
-src_path = Path.home() / "Proyectos/Proyecto/respaldos_proyvirtual/bloque_filtros_index.html"
+barra = (
+    '<form method="get" action="/">'
+    '<input type="text" name="q" value="{{ request.args.get(\'q\', \'\') }}" placeholder="Buscar codigo o unidad">'
+    '<select name="semestre">'
+    '<option value="">Todos</option>'
+    '<option value="1" {% if request.args.get(\'semestre\')==\'1\' %}selected{% endif %}>1</option>'
+    '<option value="9" {% if request.args.get(\'semestre\')==\'9\' %}selected{% endif %}>9</option>'
+    '</select>'
+    '<select name="estado">'
+    '<option value="">Todos</option>'
+    '<option value="En Revisión" {% if request.args.get(\'estado\')==\'En Revisión\' %}selected{% endif %}>En Revisión</option>'
+    '<option value="Reenviado" {% if request.args.get(\'estado\')==\'Reenviado\' %}selected{% endif %}>Reenviado</option>'
+    '<option value="Aprobado" {% if request.args.get(\'estado\')==\'Aprobado\' %}selected{% endif %}>Aprobado</option>'
+    '</select>'
+    '<button type="submit">Filtrar</button>'
+    '<a href="/">Limpiar</a>'
+    '</form>\n'
+)
 
-raw = src_path.read_bytes()
-for enc in ("utf-8", "cp1252", "latin-1"):
-    try:
-        src = raw.decode(enc)
-        print(f"Leido bloque_filtros_index.html usando {enc}")
-        break
-    except UnicodeDecodeError:
-        continue
+if "<table" in html:
+    html = html.replace("<table", barra + "<table", 1)
 else:
-    src = raw.decode("utf-8", errors="replace")
-    print("leido bloque_filtros_index.html con remplazo de caracteres") 
+    html = html + "\n" + barra
 
-css_block = src.split("<style_bloque_filtros>")[1].split("</style_bloque_filtros>")[0].strip()
-html_block = src.split("</style_bloque_filtros>")[1].strip()
-
-idx_path = Path("templates/index.html")
-html = idx_path.read_text(encoding="utf-8")
-
-css_anchor = ".btn-add:active {"
-assert css_anchor in html, "No se encontro .btn-add:active en templates/index.html"
-pos_end_brace = html.find("}", html.find(css_anchor)) + 1
-html = html[:pos_end_brace] + "\n\n      " + css_block + html[pos_end_brace:]
-
-html_anchor = "<!-- Tabla de Contenido -->"
-assert html_anchor in html, "No se encontro <!-- Tablas de contenido --> en templates/index.html"
-html = html.replace(html_anchor, html_block + "\n\n     " + html_anchor, 1)
-
-idx_path.write_text(html, encoding="utf-8")
-
-env = jinja2.Environment(loader=jinja2.FileSystemLoader("templates"))
-env.get_template("index.html")
-print("OK: bloque aplicado y templates/index.html compila sin errores en jinja2")
+open(ruta, "w", encoding="utf-8").write(html)
+print("OK: filtros agregados en templates/index.html")
