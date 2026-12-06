@@ -161,17 +161,7 @@
         {% endfor %}
     </div>
 
-    <div class="mb-3">
-      <label class="form-label">Fecha Ultima Correccion</label>
-      <input type="text" class="form-control" value="{{ programa.fecha_ultima_correccion or '' }}" readonly>
-    </div>
-        {{ form.fecha_ultima_correcion.label(class="form-label") }}
-        {{ form.fecha_ultima_correcion(class="form-control", **{'aria-describedby': 'fecha_ultima_correcionHelp'}) }}
-        {% for error in form.fecha_ultima_correcion.errors %}
-            <div class="invalid-feedback d-block">{{ error }}</div>
-        {% endfor %}
-    </div>
-
+    
     <div class="mb-3">
         <label for="archivo_word" class="form-label">Adjuntar nueva versión de archivo (.doc, .docx, .pdf)</label>
         <input type="file" id="archivo_word" name="archivo_word" class="form-control" accept=".doc,.docx,.pdf" />

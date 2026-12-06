@@ -285,6 +285,7 @@ def index():
 def agregar():
     form = ProgramaForm()
     if form.validate_on_submit():
+        
         try:
             nuevo_programa = Programa(
                 nombre=form.nombre.data,
@@ -389,7 +390,7 @@ def editar(id):
             # 2. Extrayemos el archivo directamente del objeto del formulario
             file = form.archivo_word.data
             # 3. Actualizarla fecha de la ultima correccion al guardar cambos
-            programa.fecha_ultima_correccion = date.today()
+            programa.fecha_ultima_correcion = date.today()
             
             # Verificación blindada de tipos y existencia
             if file and hasattr(file, 'filename') and file.filename != '':
@@ -431,8 +432,10 @@ def editar(id):
         except Exception as e:
             db.session.rollback()
             flash(f"Error inesperado: {str(e)}", "danger")
+    else:                                                                                                                              
+          
 
-    return render_template('editar.html', form=form, programa=programa)
+        return render_template('editar.html', form=form, programa=programa)
 
 @app.route('/eliminar/<int:id>', methods=['POST', 'GET'])
 def eliminar(id):
