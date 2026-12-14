@@ -3,7 +3,7 @@ import hashlib
 from datetime import datetime, date
 from sqlalchemy.orm import joinedload
 
-from flask import Flask, flash, render_template, request, redirect, url_for, Response
+from flask import Blueprint, Flask, flash, render_template, request, redirect, url_for, Response
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_wtf import FlaskForm
@@ -232,43 +232,90 @@ def index():
     semestre = request.args.get('semestre', '').strip()
     estado = request.args.get('estado', '').strip()
     docente_id = request.args.get('docente_id', '').strip()
-    
-    query = Programa.query.options(joinedload(Programa.versiones))
+    area_curricular = request.args.get('area_curricular', '').strip()
+    eje_curricular = request.args.get('eje_curricular', '').strip()
+    ejecutar_filtro = request.args.get('filtrar') == '1'
 
-    if q:
-        like_q = f"%{q}%"
-        query = query.filter(
-            or_(
-                Programa.codigo.ilike(like_q),
-                Programa.nombre.ilike(like_q),
-                Programa.asignatura_unidad_Curricular.ilike(like_q),
-                Programa.area_curricular.ilike(like_q),
-                Programa.eje_curricular.ilike(like_q)
-            )
-        )
-
-    if semestre:
-        query = query.filter(Programa.semestre == semestre)
-
-    if estado:
-        query = query.filter(Programa.estado_actual == estado)
-    if docente_id and docente_id.isdigit():
-        query = query.filter(Programa.docente_id == int(docente_id))
-        
-    programas = query.order_by(Programa.id.desc()).all()
-
+    # Catalogos para los <select> desplegables (siempre disponibles sin cargar los programas)
     semestres_disp = [
         row[0] for row in db.session.query(Programa.semestre)
         .filter(Programa.semestre.isnot(None), Programa.semestre != '')
         .distinct().order_by(Programa.semestre).all()
-    ]
+    ]    
     estados_disp = [
         row[0] for row in db.session.query(Programa.estado_actual)
         .filter(Programa.estado_actual.isnot(None), Programa.estado_actual != '')
         .distinct().order_by(Programa.estado_actual).all()
     ]
-    docentes_disp = Docente.query.order_by(Docente.nombre).all()
+    areas_rows = (
+        db.session.query(Programa.area_curricular)
+        .filter(Programa.area_curricular.isnot(None), Programa.area_curricular != '')
+        .distinct()
+        .order_by(Programa.area_curricular.asc())
+        .all()
+    )
+    areas_curriculares = [r[0] for r in areas_rows]
+
+    ejes_rows = (
+        db.session.query(Programa.eje_curricular)
+        .filter(Programa.eje_curricular.isnot(None), Programa.eje_curricular !='')
+        .distinct()
+        .order_by(Programa.eje_curricular.asc())
+        .all()
+    )
+    ejes_disp = [r[0] for r in ejes_rows]
+
+    # Si selecciona un Area curricular, acota el <select> de profesores a los vinculados a esa area
+    docentes_query = Docente.query
+    if area_curricular and area_curricular != 'Todos':
+        docentes_query = (
+            docentes_query.join(Programa, Programa.docente_id == Docente.id)
+            .filter(Programa.area_curricular == area_curricular)
+            .distinct()
+        )
+    docentes_disp = docentes_query.order_by(Docente.nombre).all()
     
+    # Solo cargar datos cuando el usuario pulse Filtrar o envia algun criterio activo
+    area_activa = area_curricular if area_curricular and area_curricular != 'Todos' else ''
+    busqueda_realizada = ejecutar_filtro or any([
+        q, semestre, estado, docente_id, area_activa, eje_curricular
+    ])   
+
+    programas = []
+    if busqueda_realizada:
+        query = Programa.query.options(joinedload(Programa.versiones))
+            
+        if q:
+            like_q = f"%{q}%"
+            query = query.filter(
+                or_(
+                    Programa.codigo.ilike(like_q),
+                    Programa.nombre.ilike(like_q),
+                    Programa.asignatura_unidad_Curricular.ilike(like_q),
+                    Programa.area_curricular.ilike(like_q),
+                    Programa.eje_curricular.ilike(like_q),
+                    Programa.docentes.ilike(like_q),
+                    Programa.coordinador_asignatura_unidad.ilike(like_q),
+                )
+            )
+
+        if semestre:
+            query = query.filter(Programa.semestre == semestre)
+
+        if estado:
+            query = query.filter(Programa.estado_actual == estado)
+        
+        if docente_id and docente_id.isdigit():
+            query = query.filter(Programa.docente_id == int(docente_id))
+        
+        if area_activa:
+            query = query.filter(Programa.area_curricular == area_activa)
+
+        if eje_curricular:       
+            query = query.filter(Programa.eje_curricular == eje_curricular)    
+                
+        programas = query.order_by(Programa.id.desc()).all()
+
     return render_template(
         'index.html',
         programas=programas,
@@ -276,9 +323,13 @@ def index():
         semestre_sel=semestre,
         estado_sel=estado,
         docente_sel=docente_id,
+        eje_sel=eje_curricular,
         semestres_disp=semestres_disp,
         estados_disp=estados_disp,
-        docentes_disp=docentes_disp
+        docentes_disp=docentes_disp,
+        areas_curriculares=areas_curriculares,
+        ejes_disp=ejes_disp,
+        area_curricular=area_curricular or 'Todos'
     )
 
 @app.route('/agregar', methods=['GET', 'POST'])
